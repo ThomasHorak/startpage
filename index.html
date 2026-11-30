@@ -11,7 +11,10 @@
 <body onload="javascript:init();">
     <div id="menu">
         <ul id="mnu"></ul>
-        <input id="q" type="text" value="" placeholder="Search" onkeypress="javascript:handleQuery(event,this.value);" />
+        <div id="search">
+            <button id="search-btn" type="button" aria-label="Search"><i class="fa-solid fa-magnifying-glass"></i></button>
+            <input id="q" type="text" value="" placeholder="Search" onkeypress="javascript:handleQuery(event,this.value);" />
+        </div>
     </div>
     <div id="txt">
     </div>
