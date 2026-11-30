@@ -34,7 +34,7 @@ var links = [
     ["YouTube", "http://www.youtube.com/feed/subscriptions"],
     ["", ""],
     ["/g/ - Technology", "http://boards.4chan.org/g/"],
-    ["/mlp/ - MLP", "http://boards.4chan.org/mlp/"],
+    ["/mlp/ - My Little Pony", "http://boards.4chan.org/mlp/"],
     ["Kiwi Farms", "https://kiwifarms.net/"],
     ["Minecraft Forum", "http://www.minecraftforum.net/members/The_Barinade"],
     ["MLP Forums", "https://mlpforums.com/"],
@@ -49,15 +49,13 @@ var links = [
     ["Twitch", "https://www.twitch.tv/directory/following"],
     ["Wordle", "https://www.nytimes.com/games/wordle/index.html"],
     ["", ""],
-    ["osu! Beatmaps", "https://osu.ppy.sh/beatmapsets"],
+    ["osu! Beatmap Listing", "https://osu.ppy.sh/beatmapsets"],
     ["osu!Skills", "http://osuskills.com/user/Kadae"],
     ["osu!snipe", "https://snipe.huismetbenen.nl/rankings/au/osu/count"],
     ["osu!Stats", "https://osustats.ppy.sh/u/Kadae//1/////-/"],
     ["osu!track", "https://ameobea.me/osutrack/user/kadae/"],
     ["", ""],
     ["Drive", "https://drive.google.com/"],
-    ["GitHub", "https://github.com/FutaPony"],
-    ["GitHub Preview", "https://raw.githack.com/"],
     ["Gmail", "http://mail.google.com/mail/u/0/#inbox"],
     ["Imgur", "http://theb.imgur.com/all/"],
     ["LinkedIn", "http://www.linkedin.com/in/thomas-horak-425a9813b/"],
@@ -74,14 +72,13 @@ var links = [
     ["MyAnimeList", "http://myanimelist.net/profile/Kadae"],
     ["Twitter", "http://twitter.com/home"],
     ["", ""],
-    ["Activity Feed", "https://yoink.streamelements.com/activity-feed?activitiesToolbar=false&popout=true&theme=dark&withSetupWizard=false"],
+    ["Activity Feed", "https://streamelements.com/dashboard/602c0b0109f4af25b760b754/activity/popout"],
     ["Channel Analytics", "https://dashboard.twitch.tv/u/thebarinade/channel-analytics"],
     ["Moobot", "https://moo.bot/thebarinade"],
     ["StreamElements", "https://streamelements.com/dashboard"],
     ["Streamlabs", "https://streamlabs.com/dashboard#/stats"],
     ["", ""],
     ["Outlook", "https://outlook.office365.com/mail/"],
-    ["Timesheets", "https://fdmgroup.my.salesforce.com/"],
 ];
 var ss = "";
 
@@ -104,7 +101,26 @@ function init() {
         feedLoad();
     }
     $('q').value = "";
-    $('q').focus();
+    var box = $('search'), q = $('q');
+    $('search-btn').addEventListener('click', function () {
+        if (box.classList.contains('open') && q.value === "") {
+            box.classList.remove('open');
+            q.blur();
+        } else {
+            placeSearch();
+            box.classList.add('open');
+            q.focus();
+        }
+    });
+    q.addEventListener('blur', function () {
+        if (q.value === "") { box.classList.remove('open'); }
+    });
+    q.addEventListener('keydown', function (e) {
+        if (e.key === 'Escape') { q.value = ""; q.blur(); }
+    });
+    window.addEventListener('resize', function () {
+        if (box.classList.contains('open')) { placeSearch(); }
+    });
 }
 
 function startTime() {
@@ -142,6 +158,21 @@ function build() {
             m++;
         }
     }
+    var items = $('mnu').children;
+    for (var j = 0; j < items.length; j++) {
+        items[j].addEventListener('mouseenter', function () {
+            var sub = this.querySelector('ul');
+            if (!sub) { return; }
+            sub.style.left = "";
+            var r = sub.getBoundingClientRect();
+            var edge = window.innerWidth - 8;
+            if (r.right > edge) {
+                var liLeft = this.getBoundingClientRect().left;
+                var target = Math.max(8, edge - r.width);
+                sub.style.left = (target - liLeft) + "px";
+            }
+        });
+    }
 }
 
 function handleQuery(e, q) {
@@ -164,13 +195,18 @@ function handleQuery(e, q) {
         }
     }
 }
-if (enableRSS) {
-    google.load("feeds", "1");
-}
 var w = 0,
     pos = 0.0,
     pause = false,
     t;
+
+function placeSearch() {
+    var box = $('search');
+    var icons = $('mnu').getBoundingClientRect();
+    var openWidth = 360;
+    var fits = window.innerWidth - openWidth >= icons.right + 8;
+    box.classList.toggle('below', !fits);
+}
 
 function feedLoaded(result) {
     if (!result.error) {
@@ -204,7 +240,22 @@ function animate() {
 
 function feedLoad() {
     clearTimeout(t);
-    var feed = new google.feeds.Feed(FEEDS[Math.floor(Math.random() * FEEDS.length)]);
-    feed.setNumEntries(FEED_NUM);
-    feed.load(feedLoaded);
+    clearInterval(t);
+    var url = FEEDS[Math.floor(Math.random() * FEEDS.length)];
+    fetch("https://api.rss2json.com/v1/api.json?rss_url=" + encodeURIComponent(url))
+        .then(function (r) { return r.json(); })
+        .then(function (data) {
+            if (data.status !== "ok") { throw new Error(data.message); }
+            feedLoaded({
+                feed: {
+                    entries: data.items.slice(0, FEED_NUM).map(function (it) {
+                        return { title: it.title, link: it.link };
+                    })
+                }
+            });
+        })
+        .catch(function (err) {
+            console.error("RSS load failed:", err);
+            t = setTimeout(feedLoad, 30000);
+        });
 }
